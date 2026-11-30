@@ -1,6 +1,8 @@
 import Property from "../models/Property.js";
 import User from "../models/User.js";
 import jwt from "jsonwebtoken";
+import fs from "fs";
+import path from "path";
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET || "secret", {
@@ -154,6 +156,29 @@ export const updateUserProfile = async (req, res) => {
       }
     }
 
+    // Handle profile pic update
+    if (req.file) {
+      // Delete old profile picture from server if it exists
+      if (user.profilePic) {
+        try {
+          const parts = user.profilePic.split('/uploads/');
+          if (parts.length > 1) {
+            const oldFilename = parts[1];                 
+            const oldFilePath = path.join(process.cwd(), 'uploads', oldFilename);
+            if (fs.existsSync(oldFilePath)) {
+              fs.unlinkSync(oldFilePath);
+            }
+          }
+        } catch (err) {
+          console.error("Error deleting old profile pic:", err.message);
+        }
+      }
+
+      // Save new profile picture URL
+      const BASE_URL = process.env.BASE_URL || "https://propertyapp.ddns.net";
+      user.profilePic = `${BASE_URL}/uploads/${req.file.filename}`;
+    }
+
     user.name = name || user.name;
     user.email = email || user.email;
     user.number = number || user.number;
@@ -171,6 +196,7 @@ export const updateUserProfile = async (req, res) => {
         role: updatedUser.role,
         number: updatedUser.number,
         address: updatedUser.address,
+        profilePic: updatedUser.profilePic,
       },
     });
   } catch (error) {

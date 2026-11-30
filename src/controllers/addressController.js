@@ -93,7 +93,7 @@ export const updateLocation = async (req, res) => {
   try {
     const { latitude, longitude, locationName, address } = req.body;
     
-    const updateData = {};
+    const updateData = {};                            
     if (address) updateData.address = address;
     if (locationName) updateData["location.locationName"] = locationName;
     if (address) updateData["location.formattedAddress"] = address;

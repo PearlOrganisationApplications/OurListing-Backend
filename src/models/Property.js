@@ -15,7 +15,9 @@ const propertySchema = new mongoose.Schema(
       bedroom: { type: Number, default: 0 },
       bathroom: { type: Number, default: 0 },
       balcony: { type: Number, default: 0 },
-    },
+    }, 
+
+
     photos: [{ type: String }],
     documents: [{ type: String }],
     views: { type: Number, default: 0 },
