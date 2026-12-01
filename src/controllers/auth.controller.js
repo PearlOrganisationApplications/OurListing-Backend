@@ -1,14 +1,8 @@
 import Property from "../models/Property.js";
 import User from "../models/User.js";
-import jwt from "jsonwebtoken";
 import fs from "fs";
 import path from "path";
-
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET || "secret", {
-    expiresIn: "30d",
-  });
-};
+import { generateAuthToken } from "../utils/authSecurity.js";
 
 export const register = async (req, res) => {
   const { name, email, password, number, address, role } = req.body;
@@ -46,7 +40,7 @@ export const register = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
-        token: generateToken(user._id),
+        token: generateAuthToken(user),
         profilePic: user.profilePic,
 
       });
@@ -61,6 +55,10 @@ export const register = async (req, res) => {
 export const login = async (req, res) => {
   const { email, password } = req.body;
 
+  if (typeof email !== "string" || typeof password !== "string") {
+    return res.status(401).json({ message: "Invalid email or password" });
+  }
+
   try {
     const user = await User.findOne({ email });
 
@@ -70,7 +68,7 @@ export const login = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
-        token: generateToken(user._id),
+        token: generateAuthToken(user),
       });
     } else {
       res.status(401).json({ message: "Invalid email or password" });
