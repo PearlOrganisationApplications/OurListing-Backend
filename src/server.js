@@ -21,6 +21,7 @@ import MortgageRoutes from './routes/mortgageRoutes.js'
 import initializeChatSocket from './socket/chat.socket.js';
 import addressRoutes from './routes/addressRoutes.js'
 import assistantRoutes from './routes/assistantRoutes.js'
+import emailService from './services/email.service.js'
 
 dotenv.config();
 dns.setServers(['8.8.8.8', '1.1.1.1']);
@@ -40,6 +41,19 @@ if (!fs.existsSync('uploads')) {
 
 const app = express();
 const PORT = process.env.PORT || 3333;
+
+if (process.env.TRUST_PROXY !== undefined && process.env.TRUST_PROXY !== '') {
+  const rawTrustProxy = process.env.TRUST_PROXY.trim().toLowerCase();
+  if (rawTrustProxy === 'true') {
+    app.set('trust proxy', 1);
+  } else if (rawTrustProxy === 'false') {
+    app.set('trust proxy', false);
+  } else if (/^\d+$/.test(rawTrustProxy)) {
+    app.set('trust proxy', Number.parseInt(rawTrustProxy, 10));
+  } else {
+    app.set('trust proxy', process.env.TRUST_PROXY);
+  }
+}
 
 // ─── HTTP server ──────────────────────────────────────────────────────────────
 // IMPORTANT: Socket.io needs raw http server, not express app directly
@@ -113,4 +127,7 @@ app.use((err, req, res, next) => {
 httpServer.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   console.log(`Socket.io ready`);
+  if (!emailService.isConfigured()) {
+    console.warn('[Mail] SMTP not configured; password reset email endpoints will return 503 until SMTP_* vars are set.');
+  }
 });
