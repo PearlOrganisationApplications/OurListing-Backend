@@ -10,6 +10,6 @@ router.post('/login', login);
 router.post('/logout', logout);
 router.get('/profile', protect, getUserProfile);
 router.put("/update-profile", protect, upload.single("profilePic"), updateUserProfile);
-router.get("/search", protect, searchProperties);
+router.get("/search", searchProperties);
 
 export default router;
