@@ -4,6 +4,7 @@ import Message from '../models/Message.js';
 import Conversation from '../models/Conversation.js';
 import PresenceService from '../services/presence.service.js';
 import NotificationService from '../services/notification.service.js';
+import { getJwtSecret } from '../utils/authSecurity.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SOCKET EVENTS REFERENCE
@@ -81,11 +82,15 @@ const socketAuthMiddleware = async (socket, next) => {
       return next(new Error('Authentication required'));
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret');
+    const decoded = jwt.verify(token, getJwtSecret());
     const user = await User.findById(decoded.id).select('-password');
 
     if (!user) {
       return next(new Error('User not found'));
+    }
+
+    if ((decoded.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
+      return next(new Error('Session expired, please log in again'));
     }
 
     socket.user = user;

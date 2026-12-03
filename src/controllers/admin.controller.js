@@ -2,13 +2,7 @@ import User from '../models/User.js';
 import Property from '../models/Property.js';
 import Lead from '../models/Lead.js';
 import MortgageListing from '../models/MortgageListing.js';
-import jwt from 'jsonwebtoken';
-
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET || 'secret', {
-    expiresIn: '30d',
-  });
-};
+import { generateAuthToken } from '../utils/authSecurity.js';
 
 // --- ADMIN AUTH CONTROLLERS ---
 
@@ -37,7 +31,7 @@ export const adminRegister = async (req, res) => {
       name: adminUser.name,
       email: adminUser.email,
       role: adminUser.role,
-      token: generateToken(adminUser._id),
+      token: generateAuthToken(adminUser),
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -47,6 +41,10 @@ export const adminRegister = async (req, res) => {
 // POST /api/admin/login
 export const adminLogin = async (req, res) => {
   const { email, password } = req.body;
+
+  if (typeof email !== 'string' || typeof password !== 'string') {
+    return res.status(401).json({ message: 'Invalid email or password' });
+  }
 
   try {
     const user = await User.findOne({ email });
@@ -69,7 +67,7 @@ export const adminLogin = async (req, res) => {
       name: user.name,
       email: user.email,
       role: user.role,
-      token: generateToken(user._id),
+      token: generateAuthToken(user),
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

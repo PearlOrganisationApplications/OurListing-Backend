@@ -45,6 +45,14 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
+    passwordChangedAt: {
+      type: Date,
+      default: null,
+    },
       profilePic: {
       type: String,
       default: ""
@@ -69,6 +77,11 @@ const userSchema = new mongoose.Schema(
 
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) return;
+
+  if (!this.isNew) {
+    this.tokenVersion = (this.tokenVersion ?? 0) + 1;
+    this.passwordChangedAt = new Date();
+  }
 
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
