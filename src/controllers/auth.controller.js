@@ -18,8 +18,8 @@ export const register = async (req, res) => {
 
     if (req.file) {
       const BASE_URL =
-        // process.env.BASE_URL || "https://propertyapp.ddns.net";
-        process.env.BASE_URL || "http://localhost:5001";
+        process.env.BASE_URL || "https://propertyapp.ddns.net";
+      // process.env.BASE_URL || "http://localhost:5001";
 
       profilePicUrl = `${BASE_URL}/uploads/${req.file.filename}`;
     }
