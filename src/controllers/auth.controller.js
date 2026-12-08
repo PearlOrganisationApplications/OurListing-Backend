@@ -18,7 +18,8 @@ export const register = async (req, res) => {
 
     if (req.file) {
       const BASE_URL =
-        process.env.BASE_URL || "https://propertyapp.ddns.net";
+        // process.env.BASE_URL || "https://propertyapp.ddns.net";
+        process.env.BASE_URL || "http://localhost:5001";
 
       profilePicUrl = `${BASE_URL}/uploads/${req.file.filename}`;
     }
@@ -94,6 +95,7 @@ export const getUserProfile = async (req, res) => {
         role: user.role,
         number: user.number,
         address: user.address,
+        profile: user.profilePic
       });
     } else {
       res.status(404).json({ message: "User not found" });
@@ -161,7 +163,7 @@ export const updateUserProfile = async (req, res) => {
         try {
           const parts = user.profilePic.split('/uploads/');
           if (parts.length > 1) {
-            const oldFilename = parts[1];                 
+            const oldFilename = parts[1];
             const oldFilePath = path.join(process.cwd(), 'uploads', oldFilename);
             if (fs.existsSync(oldFilePath)) {
               fs.unlinkSync(oldFilePath);
