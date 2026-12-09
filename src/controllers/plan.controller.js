@@ -19,4 +19,4 @@ export const getPlans = async (req, res) => {
     console.error('getPlans error:', error);
     return res.status(500).json({ status: 'error', message: error.message });
   }
-};
+}; 

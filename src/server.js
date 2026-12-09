@@ -21,6 +21,7 @@ import MortgageRoutes from './routes/mortgageRoutes.js'
 import initializeChatSocket from './socket/chat.socket.js';
 import addressRoutes from './routes/addressRoutes.js'
 import assistantRoutes from './routes/assistantRoutes.js'
+import propertySearchRoutes from './routes/propertySearch.routes.js'
 import emailService from './services/email.service.js'
 
 dotenv.config();
@@ -99,6 +100,7 @@ app.use('/api/admin', adminRoutes);
 app.use("/api/mortgages",MortgageRoutes);
 app.use("/api/address", addressRoutes)
 app.use("/api/ai-assistant", assistantRoutes)
+app.use("/api/properties", propertySearchRoutes)
 
 
 
