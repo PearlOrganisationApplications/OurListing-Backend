@@ -114,19 +114,11 @@ export function createPasswordResetService({
     const user = await findUserByNormalizedEmail(UserModel, normalizedEmail);
 
     if (!user) {
-      // Mitigate timing side-channel differences between registered and unregistered emails
-      hashOtp('000000000000000000000000', normalizedEmail, '000000');
-      const targetFloorMs = 200 + crypto.randomInt(0, 120);
-      const elapsed = Date.now() - startedAt;
-      if (elapsed < targetFloorMs) {
-        await sleepFn(targetFloorMs - elapsed);
-      }
-
       return {
-        status: 200,
+        status: 404,
         body: {
-          success: true,
-          message: 'If an account with that email exists, a verification OTP has been sent.',
+          success: false,
+          message: 'No account found with this email.',
         },
       };
     }

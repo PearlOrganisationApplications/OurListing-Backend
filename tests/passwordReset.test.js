@@ -452,7 +452,7 @@ test('Unconfigured email service fails closed with 503 without revealing account
   }
 });
 
-test('Anti-enumeration, resend cooldown, hourly cap, and expiry work uniformly for registered and unregistered emails', async () => {
+test('Unregistered email returns 404 while resend cooldown, hourly cap, and expiry work for registered and unregistered emails', async () => {
   const harness = createTestHarness({
     initialUsers: [{ role: 'OWNER', email: 'owner@example.com', name: 'Owner', plainPassword: 'OldPassword#1' }],
   });
@@ -461,8 +461,8 @@ test('Anti-enumeration, resend cooldown, hourly cap, and expiry work uniformly f
     const r1 = await postJson(baseUrl, '/api/forgot-password', { email: 'owner@example.com' });
     const f1 = await postJson(baseUrl, '/api/forgot-password', { email: 'nobody@example.com' });
     assert.equal(r1.status, 200);
-    assert.equal(f1.status, 200);
-    assert.deepEqual(r1.data, f1.data);
+    assert.equal(f1.status, 404);
+    assert.equal(f1.data.success, false);
 
     // Immediate second call hits uniform 60s cooldown for both
     const r2 = await postJson(baseUrl, '/api/forgot-password', { email: 'owner@example.com' });
@@ -477,7 +477,7 @@ test('Anti-enumeration, resend cooldown, hourly cap, and expiry work uniformly f
       const rNext = await postJson(baseUrl, '/api/forgot-password', { email: 'owner@example.com' });
       const fNext = await postJson(baseUrl, '/api/forgot-password', { email: 'nobody@example.com' });
       assert.equal(rNext.status, 200);
-      assert.equal(fNext.status, 200);
+      assert.equal(fNext.status, 404);
     }
 
     // 6th call within same hour hits hourly limit uniformly
