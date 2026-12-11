@@ -22,9 +22,27 @@ const incrementPropertyView = async (propertyId) => {
   }
 };
 
-const getUserFavoriteIdSet = async (userId) => {
-  if (!userId) return new Set();
-  const favorites = await Favorite.find({ user: userId }).select('property');
+const getFavoriteOwnerFilter = (req) => {
+  if (req.user?._id) {
+    return { user: req.user._id };
+  }
+  const rawGuestId =
+    req.headers?.['x-guest-id'] ?? req.query?.guestId ?? req.body?.guestId;
+  const guestId =
+    typeof rawGuestId === 'string' && rawGuestId.trim()
+      ? rawGuestId.trim()
+      : 'public';
+  return { guestId };
+};
+
+const getUserFavoriteIdSet = async (reqOrUserId) => {
+  const filter =
+    reqOrUserId && typeof reqOrUserId === 'object' && ('user' in reqOrUserId || 'headers' in reqOrUserId)
+      ? getFavoriteOwnerFilter(reqOrUserId)
+      : reqOrUserId
+      ? { user: reqOrUserId }
+      : { guestId: 'public' };
+  const favorites = await Favorite.find(filter).select('property');
   return new Set(favorites.map((fav) => fav.property.toString()));
 };
 
@@ -32,7 +50,7 @@ export const getProperties = async (req, res) => {
   try {
     // Populate user to match the "user" object in the JSON spec
   const properties = await Property.find({}).populate('ownerId', 'name email number address role');
-    const favoriteIds = await getUserFavoriteIdSet(req.user?._id);
+    const favoriteIds = await getUserFavoriteIdSet(req);
 
     // Format response to match spec
     const formattedProperties = properties.map(prop => ({
@@ -77,11 +95,8 @@ const prop = await Property.findById(req.params.propertyId).populate('ownerId', 
       return res.status(404).json({ message: 'Property not found' });
     }
 
-    let isFavorite = false;
-    if (req.user?._id) {
-      const existing = await Favorite.findOne({ user: req.user._id, property: prop._id });
-      isFavorite = !!existing;
-    }
+    const existing = await Favorite.findOne({ ...getFavoriteOwnerFilter(req), property: prop._id });
+    const isFavorite = !!existing;
 
     const formattedProperty = {
       id: prop._id,
@@ -131,7 +146,7 @@ const page = parseInt(req.query.page) || 1;
     // Since we don't have a 2dsphere index mapped out, we will just return all properties for now
     // as a placeholder until the geospatial index is added to the schema.
   const properties = await Property.find({}).populate('ownerId', 'name email number address role');
-    const favoriteIds = await getUserFavoriteIdSet(req.user?._id);
+    const favoriteIds = await getUserFavoriteIdSet(req);
 
     const formattedProperties = properties.map(prop => ({
       id: prop._id,
@@ -166,13 +181,15 @@ const page = parseInt(req.query.page) || 1;
 
 export const getFavorites = async (req, res) => {
   try {
-    const favorites = await Favorite.find({ user: req.user._id }).populate('property');
- const properties = favorites.filter(fav => fav.property !== null)
- .map((fav) => ({
-      ...fav.property._doc,     
-      createdAt: fav.property.createdAt 
-    }));  
-    
+    const ownerFilter = getFavoriteOwnerFilter(req);
+    const favorites = await Favorite.find(ownerFilter).populate('property');
+    const properties = favorites
+      .filter((fav) => fav.property !== null)
+      .map((fav) => ({
+        ...fav.property._doc,
+        createdAt: fav.property.createdAt,
+      }));
+
     return res.status(200).json({ status: 'success', data: properties });
   } catch (error) {
     console.error('getFavorites error:', error);
@@ -182,7 +199,7 @@ export const getFavorites = async (req, res) => {
 
 export const toggleFavorite = async (req, res) => {
   try {
-    const userId = req.user._id;
+    const ownerFilter = getFavoriteOwnerFilter(req);
     const propertyId = req.params.propertyId;
 
     if (!mongoose.Types.ObjectId.isValid(propertyId)) {
@@ -193,13 +210,13 @@ export const toggleFavorite = async (req, res) => {
       return res.status(404).json({ status: 'error', message: 'Property not found' });
     }
 
-    const existing = await Favorite.findOne({ user: userId, property: propertyId });
+    const existing = await Favorite.findOne({ ...ownerFilter, property: propertyId });
     let isFavorite;
     if (existing) {
       await existing.deleteOne();
       isFavorite = false;
     } else {
-      await Favorite.create({ user: userId, property: propertyId });
+      await Favorite.create({ ...ownerFilter, property: propertyId });
       isFavorite = true;
     }
     return res.status(200).json({ status: 'success', message: 'Favorite status updated', isFavorite });

@@ -9,9 +9,9 @@ router.get('/properties', optionalProtect, getProperties);
 router.get('/properties/nearby', optionalProtect, getNearbyProperties);
 router.get('/properties/:propertyId', optionalProtect, getPropertyDetails);
 
-// Favorites require a logged-in user
-router.get('/favorites', protect, getFavorites);
-router.post('/favorites/:propertyId', protect, toggleFavorite);
+// Public favorites — works for both logged-in users and guests (optional guestId)
+router.get('/favorites', optionalProtect, getFavorites);
+router.post('/favorites/:propertyId', optionalProtect, toggleFavorite);
 router.post('/properties/:propertyId/click', protect, recordPropertyClick);
 router.get("/get-special-users", getSpecialUsers);
 router.get("/location-search", getPropertiesByLocation);
